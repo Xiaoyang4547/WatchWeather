@@ -4,6 +4,7 @@ buildscript {
         mavenCentral()
     }
     dependencies {
+        // 这里只写 Android Gradle 插件的版本，不要写 okhttp
         classpath 'com.android.tools.build:gradle:4.2.2'
     }
 }

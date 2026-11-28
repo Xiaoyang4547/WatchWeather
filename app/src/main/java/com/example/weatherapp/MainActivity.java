@@ -1,13 +1,11 @@
 package com.example.weatherapp;
 
 import android.app.Activity;
-import android.content.Context;
-import android.location.Location;
-import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.widget.ImageView;
 import android.widget.TextView;
 
 import com.google.gson.JsonArray;
@@ -32,46 +30,30 @@ public class MainActivity extends Activity {
     // TODO: 替换为你的 API KEY
     private static final String API_KEY = "c5dada73c55d40cd962c9f6299d83496";
 
-    private TextView tvWeather;
+    // 固定为桂林市七星区的经纬度
+    private static final double LATITUDE = 25.25;
+    private static final double LONGITUDE = 110.30;
+
+    private TextView tvCurrentTemp, tvCondition, tvToday, tvTomorrow;
+    private ImageView ivWeatherIcon;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        tvWeather = new TextView(this);
-        tvWeather.setTextSize(20);
-        tvWeather.setPadding(50, 50, 50, 50);
-        setContentView(tvWeather);
+        // 绑定布局
+        setContentView(R.layout.activity_main);
 
-        getLocationAndWeather();
+        tvCurrentTemp = findViewById(R.id.tv_current_temp);
+        tvCondition = findViewById(R.id.tv_condition);
+        tvToday = findViewById(R.id.tv_today);
+        tvTomorrow = findViewById(R.id.tv_tomorrow);
+        ivWeatherIcon = findViewById(R.id.iv_weather_icon);
+
+        // 请求实时天气和预报
+        fetchWeather(LATITUDE, LONGITUDE);
     }
 
-    private void getLocationAndWeather() {
-        LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
-        try {
-            Location location = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
-            if (location == null) {
-                location = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
-            }
-
-            if (location != null) {
-                double lat = location.getLatitude();
-                double lon = location.getLongitude();
-                tvWeather.setText("正在获取天气...\n定位: " + lat + ", " + lon);
-                fetchWeather(lat, lon);
-            } else {
-                tvWeather.setText("无法获取位置。请确保已开启定位并授予权限。");
-                // 调试时可临时用固定坐标测试网络是否通
-                // fetchWeather(39.92, 116.41);
-            }
-        } catch (SecurityException e) {
-            tvWeather.setText("缺少定位权限");
-        }
-    }
-
-    /**
-     * 请求实时天气，成功后追加请求每日预报
-     */
     private void fetchWeather(final double lat, final double lon) {
         new Thread(new Runnable() {
             @Override
@@ -90,19 +72,16 @@ public class MainActivity extends Activity {
                         parseAndShow(json);
                         fetchDailyForecast(lat, lon);
                     } else {
-                        showError("实时天气请求失败: " + response.code());
+                        showError("请求失败: " + response.code());
                     }
                 } catch (Exception e) {
                     Log.e("WeatherApp", "Real-time error", e);
-                    showError("网络异常: " + e.getMessage());
+                    showError("网络异常");
                 }
             }
         }).start();
     }
 
-    /**
-     * 请求每日预报（取今日和明日最高/最低温及天气状况）
-     */
     private void fetchDailyForecast(final double lat, final double lon) {
         new Thread(new Runnable() {
             @Override
@@ -119,8 +98,6 @@ public class MainActivity extends Activity {
                     if (response.isSuccessful() && response.body() != null) {
                         String json = response.body().string();
                         parseDailyAndShow(json);
-                    } else {
-                        Log.e("WeatherApp", "Daily request failed: " + response.code());
                     }
                 } catch (Exception e) {
                     Log.e("WeatherApp", "Daily error", e);
@@ -129,9 +106,6 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    /**
-     * 解析实时天气：天气状况 + 当前温度（四舍五入）
-     */
     private void parseAndShow(String json) {
         try {
             JsonObject root = new JsonParser().parse(json).getAsJsonObject();
@@ -139,67 +113,72 @@ public class MainActivity extends Activity {
             JsonObject temperature = root.getAsJsonObject("temperature");
 
             if (condition != null && temperature != null) {
-                String text = condition.get("text").getAsString();
-                long temp = Math.round(temperature.get("value").getAsDouble());
-                final String display = "天气状况：" + text + "\n当前温度：" + temp + "°C";
+                final String text = condition.get("text").getAsString();
+                final String code = condition.get("code").getAsString();
+                final long temp = Math.round(temperature.get("value").getAsDouble());
+
                 mainHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        tvWeather.setText(display);
+                        tvCurrentTemp.setText(temp + "°");
+                        tvCondition.setText(text);
+                        ivWeatherIcon.setImageResource(getWeatherIconRes(code));
                     }
                 });
-            } else {
-                showError("解析实时天气失败，请检查 API 返回格式");
             }
         } catch (Exception e) {
-            Log.e("WeatherApp", "Parse real-time error", e);
-            showError("JSON 解析错误: " + e.getMessage());
+            Log.e("WeatherApp", "Parse error", e);
+            showError("数据异常");
         }
     }
 
-    /**
-     * 解析每日预报：今日最高/最低温 + 明日天气状况与最高/最低温（均四舍五入）
-     */
     private void parseDailyAndShow(String json) {
         try {
             JsonObject root = new JsonParser().parse(json).getAsJsonObject();
             JsonArray days = root.getAsJsonArray("days");
             if (days != null && days.size() >= 2) {
-                // 今天：days[0]
                 JsonObject today = days.get(0).getAsJsonObject();
-                long todayMax = Math.round(today.getAsJsonObject("temperatureMax").get("value").getAsDouble());
-                long todayMin = Math.round(today.getAsJsonObject("temperatureMin").get("value").getAsDouble());
+                final long todayMax = Math.round(today.getAsJsonObject("temperatureMax").get("value").getAsDouble());
+                final long todayMin = Math.round(today.getAsJsonObject("temperatureMin").get("value").getAsDouble());
 
-                // 明天：days[1]
                 JsonObject tomorrow = days.get(1).getAsJsonObject();
-                long tomorrowMax = Math.round(tomorrow.getAsJsonObject("temperatureMax").get("value").getAsDouble());
-                long tomorrowMin = Math.round(tomorrow.getAsJsonObject("temperatureMin").get("value").getAsDouble());
-                String tomorrowText = tomorrow.getAsJsonObject("daytime")
+                final long tomorrowMax = Math.round(tomorrow.getAsJsonObject("temperatureMax").get("value").getAsDouble());
+                final long tomorrowMin = Math.round(tomorrow.getAsJsonObject("temperatureMin").get("value").getAsDouble());
+                final String tomorrowText = tomorrow.getAsJsonObject("daytime")
                                              .getAsJsonObject("condition")
                                              .get("text").getAsString();
-
-                final String todayLine = "今日：" + todayMin + "°C ~ " + todayMax + "°C";
-                final String tomorrowLine = "明天：" + tomorrowText + " " + tomorrowMin + "°C ~ " + tomorrowMax + "°C";
 
                 mainHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        tvWeather.append("\n" + todayLine + "\n" + tomorrowLine);
+                        tvToday.setText("今日 " + todayMin + "° / " + todayMax + "°");
+                        tvTomorrow.setText("明天 " + tomorrowText + " " + tomorrowMin + "° / " + tomorrowMax + "°");
                     }
                 });
-            } else {
-                Log.e("WeatherApp", "Daily data not enough: " + (days == null ? "null" : days.size()));
             }
         } catch (Exception e) {
             Log.e("WeatherApp", "Parse daily error", e);
         }
     }
 
+    // 简单的天气代码转图标映射（使用 Android 原生图标）
+    private int getWeatherIconRes(String code) {
+        int c = Integer.parseInt(code);
+        if (c >= 100 && c <= 103) { 
+            // 晴、多云：使用系统星星图标代表晴天
+            return android.R.drawable.btn_star_big_on; 
+        } else if (c >= 104) { 
+            // 阴天、各种雨雪：使用系统云朵图标代表阴雨天
+            return android.R.drawable.ic_menu_cloud;   
+        }
+        return android.R.drawable.ic_menu_compass;     
+    }
+
     private void showError(final String msg) {
         mainHandler.post(new Runnable() {
             @Override
             public void run() {
-                tvWeather.setText(msg);
+                tvCondition.setText(msg);
             }
         });
     }

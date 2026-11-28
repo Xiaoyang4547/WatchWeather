@@ -18,6 +18,7 @@ android {
 }
 
 dependencies {
+    // 这里只写具体的依赖库
     implementation 'com.squareup.okhttp3:okhttp:3.12.13'
     implementation 'com.google.code.gson:gson:2.8.9'
 }
