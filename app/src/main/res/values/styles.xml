@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="@android:style/Theme.Holo.NoActionBar">
-        <item name="android:windowBackground">#2E3A46</item>
+        <!-- 修改这里：使用 @color 引用 -->
+        <item name="android:windowBackground">@color/app_background</item>
     </style>
 </resources>
