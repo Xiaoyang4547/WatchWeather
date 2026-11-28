@@ -166,13 +166,15 @@ public class MainActivity extends Activity {
     private int getWeatherIconRes(String code) {
         int c = Integer.parseInt(code);
         if (c >= 100 && c <= 103) { 
+            // 晴、多云
             return android.R.drawable.btn_star_big_on; 
         } else if (c >= 104) { 
-            return android.R.drawable.ic_menu_cloud;   
+            // 阴雨雪等（换用 Android 4.4 自带的列表图标代替云朵）
+            return android.R.drawable.ic_menu_sort_by_size;   
         }
         return android.R.drawable.ic_menu_compass;     
     }
-
+    
     private void showError(final String msg) {
         mainHandler.post(new Runnable() {
             @Override
