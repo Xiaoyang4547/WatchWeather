@@ -3,7 +3,6 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="#2E3A46" 
     android:padding="8dp"
     android:gravity="center_horizontal">
 
@@ -51,7 +50,7 @@
         android:textColor="#B0BEC5"
         android:textSize="13sp" />
 
-    <!-- 分隔线 -->
+    <!-- 分隔线 (直接用最基础的方式画线，避免颜色引用报错) -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"

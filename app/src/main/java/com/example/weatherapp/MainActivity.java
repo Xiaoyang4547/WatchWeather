@@ -1,6 +1,7 @@
 package com.example.weatherapp;
 
 import android.app.Activity;
+import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -25,7 +26,7 @@ import okhttp3.Response;
 
 public class MainActivity extends Activity {
 
-    // TODO: 替换为你的和风天气 API Host（例如 abcxyz.qweatherapi.com）
+    // TODO: 替换为你的和风天气 API Host
     private static final String API_HOST = "np6apvcawc.re.qweatherapi.com";
     // TODO: 替换为你的 API KEY
     private static final String API_KEY = "c5dada73c55d40cd962c9f6299d83496";
@@ -41,8 +42,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // 绑定布局
         setContentView(R.layout.activity_main);
+
+        // 核心修复：直接用代码给根视图设置背景色，彻底绕过 AAPT 的 XML 颜色解析报错
+        findViewById(android.R.id.content).setBackgroundColor(Color.parseColor("#2E3A46"));
 
         tvCurrentTemp = findViewById(R.id.tv_current_temp);
         tvCondition = findViewById(R.id.tv_condition);
@@ -50,7 +53,6 @@ public class MainActivity extends Activity {
         tvTomorrow = findViewById(R.id.tv_tomorrow);
         ivWeatherIcon = findViewById(R.id.iv_weather_icon);
 
-        // 请求实时天气和预报
         fetchWeather(LATITUDE, LONGITUDE);
     }
 
@@ -161,14 +163,11 @@ public class MainActivity extends Activity {
         }
     }
 
-    // 简单的天气代码转图标映射（使用 Android 原生图标）
     private int getWeatherIconRes(String code) {
         int c = Integer.parseInt(code);
         if (c >= 100 && c <= 103) { 
-            // 晴、多云：使用系统星星图标代表晴天
             return android.R.drawable.btn_star_big_on; 
         } else if (c >= 104) { 
-            // 阴天、各种雨雪：使用系统云朵图标代表阴雨天
             return android.R.drawable.ic_menu_cloud;   
         }
         return android.R.drawable.ic_menu_compass;     
@@ -183,9 +182,6 @@ public class MainActivity extends Activity {
         });
     }
 
-    /**
-     * 为 Android 4.4 配置支持 TLS 1.2 的 OkHttpClient
-     */
     private OkHttpClient getCompatOkHttpClient() {
         try {
             SSLContext sslContext = SSLContext.getInstance("TLS");
