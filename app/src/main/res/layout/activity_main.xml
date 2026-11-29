@@ -41,31 +41,38 @@
             android:layout_marginLeft="6dp"/>
     </LinearLayout>
 
-    <!-- 当前天气状况文字 -->
-    <TextView
-        android:id="@+id/tv_condition"
+    <!-- 天气状况 与 今日最高/最低温 水平排列 -->
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="获取中..."
-        android:textColor="#B0BEC5"
-        android:textSize="13sp" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-    <!-- 分隔线 (直接用最基础的方式画线，避免颜色引用报错) -->
+        <TextView
+            android:id="@+id/tv_condition"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="获取中..."
+            android:textColor="#B0BEC5"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/tv_today"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text=" | 今日 --/--°"
+            android:textColor="#CFD8DC"
+            android:textSize="12sp"
+            android:layout_marginLeft="4dp"/>
+    </LinearLayout>
+
+    <!-- 分隔线 -->
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:background="#455A64"
         android:layout_marginTop="6dp"
         android:layout_marginBottom="6dp" />
-
-    <!-- 今日气温 -->
-    <TextView
-        android:id="@+id/tv_today"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="今日：-- / --°"
-        android:textColor="#CFD8DC"
-        android:textSize="12sp" />
 
     <!-- 明日气温 -->
     <TextView
@@ -76,5 +83,17 @@
         android:textColor="#CFD8DC"
         android:textSize="12sp"
         android:layout_marginTop="2dp"/>
+
+    <!-- 预警信息 (默认隐藏) -->
+    <TextView
+        android:id="@+id/tv_alert"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:padding="4dp"
+        android:background="#B71C1C"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:visibility="gone" />
 
 </LinearLayout>

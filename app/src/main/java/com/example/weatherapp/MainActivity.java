@@ -1,3 +1,5 @@
+// host np6apvcawc.re.qweatherapi.com
+// apikey c5dada73c55d40cd962c9f6299d83496
 package com.example.weatherapp;
 
 import android.app.Activity;
@@ -30,11 +32,12 @@ import okhttp3.Response;
 
 public class MainActivity extends Activity {
 
-    // 请替换为你的和风天气 API 凭证
+    // TODO: 替换为你的和风天气 API Host
     public static final String API_HOST = "np6apvcawc.re.qweatherapi.com";
+    // TODO: 替换为你的 API KEY
     public static final String API_KEY = "c5dada73c55d40cd962c9f6299d83496";
 
-    private TextView tvCity, tvCurrentTemp, tvCondition, tvToday, tvTomorrow;
+    private TextView tvCity, tvCurrentTemp, tvCondition, tvToday, tvTomorrow, tvAlert;
     private ImageView ivWeatherIcon;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
@@ -42,12 +45,15 @@ public class MainActivity extends Activity {
     private double currentLat = 0;
     private double currentLon = 0;
 
+    // 保存当前的预警 JSON 对象，用于点击跳转传值
+    private JsonObject currentAlertObj = null;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 直接用代码设置背景色
+        // 直接用代码给根视图设置背景色
         findViewById(android.R.id.content).setBackgroundColor(Color.parseColor("#2E3A46"));
 
         tvCity = findViewById(R.id.tv_city);
@@ -55,6 +61,7 @@ public class MainActivity extends Activity {
         tvCondition = findViewById(R.id.tv_condition);
         tvToday = findViewById(R.id.tv_today);
         tvTomorrow = findViewById(R.id.tv_tomorrow);
+        tvAlert = findViewById(R.id.tv_alert);
         ivWeatherIcon = findViewById(R.id.iv_weather_icon);
 
         // 点击顶部城市名，跳转到搜索界面
@@ -62,6 +69,22 @@ public class MainActivity extends Activity {
             @Override
             public void onClick(View v) {
                 startActivity(new Intent(MainActivity.this, SearchActivity.class));
+            }
+        });
+
+        // 点击预警文字，跳转到预警详情页
+        tvAlert.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (currentAlertObj != null) {
+                    Intent intent = new Intent(MainActivity.this, AlertDetailActivity.class);
+                    intent.putExtra("headline", getSafeString(currentAlertObj, "headline"));
+                    intent.putExtra("senderName", getSafeString(currentAlertObj, "senderName"));
+                    intent.putExtra("issuedTime", getSafeString(currentAlertObj, "issuedTime"));
+                    intent.putExtra("description", getSafeString(currentAlertObj, "description"));
+                    intent.putExtra("instruction", getSafeString(currentAlertObj, "instruction"));
+                    startActivity(intent);
+                }
             }
         });
     }
@@ -88,10 +111,13 @@ public class MainActivity extends Activity {
             tvCity.setText(currentCityName);
             tvCondition.setText("正在获取天气...");
             tvCurrentTemp.setText("--");
-            tvToday.setText("今日：-- / --°");
+            tvToday.setText(" | 今日 --/--°");
             tvTomorrow.setText("明天：--");
+            tvAlert.setVisibility(View.GONE);
+            currentAlertObj = null;
 
             fetchWeather(currentLat, currentLon);
+            fetchAlert(currentLat, currentLon);
         }
     }
 
@@ -147,6 +173,31 @@ public class MainActivity extends Activity {
         }).start();
     }
 
+    private void fetchAlert(final double lat, final double lon) {
+        currentAlertObj = null; // 重置
+        new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    OkHttpClient client = getCompatOkHttpClient();
+                    String url = "https://" + API_HOST + "/weatheralert/v1/current/" + lat + "/" + lon;
+                    Request request = new Request.Builder()
+                            .url(url)
+                            .addHeader("X-QW-Api-Key", API_KEY)
+                            .build();
+
+                    Response response = client.newCall(request).execute();
+                    if (response.isSuccessful() && response.body() != null) {
+                        String json = response.body().string();
+                        parseAlertAndShow(json);
+                    }
+                } catch (Exception e) {
+                    Log.e("WeatherApp", "Alert error", e);
+                }
+            }
+        }).start();
+    }
+
     private void parseAndShow(String json) {
         try {
             JsonObject root = new JsonParser().parse(json).getAsJsonObject();
@@ -192,13 +243,40 @@ public class MainActivity extends Activity {
                 mainHandler.post(new Runnable() {
                     @Override
                     public void run() {
-                        tvToday.setText("今日 " + todayMin + "° / " + todayMax + "°");
-                        tvTomorrow.setText("明天 " + tomorrowText + " " + tomorrowMin + "° / " + tomorrowMax + "°");
+                        tvToday.setText(" | 今日 " + todayMin + "°/" + todayMax + "°");
+                        tvTomorrow.setText("明天 " + tomorrowText + " " + tomorrowMin + "°/" + tomorrowMax + "°");
                     }
                 });
             }
         } catch (Exception e) {
             Log.e("WeatherApp", "Parse daily error", e);
+        }
+    }
+
+    private void parseAlertAndShow(String json) {
+        try {
+            JsonObject root = new JsonParser().parse(json).getAsJsonObject();
+            JsonArray alerts = root.getAsJsonArray("alerts");
+
+            mainHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (alerts == null || alerts.size() == 0) {
+                        tvAlert.setVisibility(View.GONE);
+                        currentAlertObj = null;
+                        return;
+                    }
+
+                    // 取第一条预警，并保存到全局变量供点击使用
+                    currentAlertObj = alerts.get(0).getAsJsonObject();
+                    String headline = getSafeString(currentAlertObj, "headline");
+                    
+                    tvAlert.setText("⚠️ " + headline + "\n(点击查看详情)");
+                    tvAlert.setVisibility(View.VISIBLE);
+                }
+            });
+        } catch (Exception e) {
+            Log.e("WeatherApp", "Parse alert error", e);
         }
     }
 
@@ -219,6 +297,14 @@ public class MainActivity extends Activity {
                 tvCondition.setText(msg);
             }
         });
+    }
+
+    // 辅助方法：安全提取字符串，如果不存在则返回空
+    private String getSafeString(JsonObject obj, String key) {
+        if (obj != null && obj.has(key) && !obj.get(key).isJsonNull()) {
+            return obj.get(key).getAsString();
+        }
+        return "";
     }
 
     // 供 SearchActivity 复用的 TLS 方法

@@ -18,6 +18,7 @@
 
         <!-- 新增 SearchActivity -->
         <activity android:name=".SearchActivity" />
+        <activity android:name=".AlertDetailActivity" />
         
     </application>
 </manifest>
