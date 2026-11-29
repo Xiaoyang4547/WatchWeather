@@ -1,11 +1,15 @@
 package com.example.weatherapp;
 
 import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -26,34 +30,69 @@ import okhttp3.Response;
 
 public class MainActivity extends Activity {
 
-    // TODO: 替换为你的和风天气 API Host
-    private static final String API_HOST = "np6apvcawc.re.qweatherapi.com";
-    // TODO: 替换为你的 API KEY
-    private static final String API_KEY = "c5dada73c55d40cd962c9f6299d83496";
+    // 请替换为你的和风天气 API 凭证
+    public static final String API_HOST = "np6apvcawc.re.qweatherapi.com";
+    public static final String API_KEY = "c5dada73c55d40cd962c9f6299d83496";
 
-    // 固定为桂林市七星区的经纬度
-    private static final double LATITUDE = 25.25;
-    private static final double LONGITUDE = 110.30;
-
-    private TextView tvCurrentTemp, tvCondition, tvToday, tvTomorrow;
+    private TextView tvCity, tvCurrentTemp, tvCondition, tvToday, tvTomorrow;
     private ImageView ivWeatherIcon;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    private String currentCityName = "";
+    private double currentLat = 0;
+    private double currentLon = 0;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        // 核心修复：直接用代码给根视图设置背景色，彻底绕过 AAPT 的 XML 颜色解析报错
+        // 直接用代码设置背景色
         findViewById(android.R.id.content).setBackgroundColor(Color.parseColor("#2E3A46"));
 
+        tvCity = findViewById(R.id.tv_city);
         tvCurrentTemp = findViewById(R.id.tv_current_temp);
         tvCondition = findViewById(R.id.tv_condition);
         tvToday = findViewById(R.id.tv_today);
         tvTomorrow = findViewById(R.id.tv_tomorrow);
         ivWeatherIcon = findViewById(R.id.iv_weather_icon);
 
-        fetchWeather(LATITUDE, LONGITUDE);
+        // 点击顶部城市名，跳转到搜索界面
+        tvCity.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SearchActivity.class));
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // 每次回到主页，检查保存的城市信息并刷新
+        loadSavedCityAndFetchWeather();
+    }
+
+    private void loadSavedCityAndFetchWeather() {
+        SharedPreferences sp = getSharedPreferences("WeatherApp", Context.MODE_PRIVATE);
+        String savedCity = sp.getString("city_name", "桂林市七星区");
+        String savedLat = sp.getString("city_lat", "25.25");
+        String savedLon = sp.getString("city_lon", "110.30");
+
+        // 如果当前城市变了，或者第一次打开，才发起请求
+        if (!savedCity.equals(currentCityName) || currentLat == 0) {
+            currentCityName = savedCity;
+            currentLat = Double.parseDouble(savedLat);
+            currentLon = Double.parseDouble(savedLon);
+
+            tvCity.setText(currentCityName);
+            tvCondition.setText("正在获取天气...");
+            tvCurrentTemp.setText("--");
+            tvToday.setText("今日：-- / --°");
+            tvTomorrow.setText("明天：--");
+
+            fetchWeather(currentLat, currentLon);
+        }
     }
 
     private void fetchWeather(final double lat, final double lon) {
@@ -166,15 +205,13 @@ public class MainActivity extends Activity {
     private int getWeatherIconRes(String code) {
         int c = Integer.parseInt(code);
         if (c >= 100 && c <= 103) { 
-            // 晴、多云
             return android.R.drawable.btn_star_big_on; 
         } else if (c >= 104) { 
-            // 阴雨雪等（换用 Android 4.4 自带的列表图标代替云朵）
             return android.R.drawable.ic_menu_sort_by_size;   
         }
         return android.R.drawable.ic_menu_compass;     
     }
-    
+
     private void showError(final String msg) {
         mainHandler.post(new Runnable() {
             @Override
@@ -184,24 +221,38 @@ public class MainActivity extends Activity {
         });
     }
 
-    private OkHttpClient getCompatOkHttpClient() {
+    // 供 SearchActivity 复用的 TLS 方法
+    public static X509TrustManager getTrustManager() {
+        return new X509TrustManager() {
+            @Override
+            public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {}
+            @Override
+            public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {}
+            @Override
+            public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[]{}; }
+        };
+    }
+
+    public static SSLSocketFactory getCompatSSLSocketFactory() {
         try {
             SSLContext sslContext = SSLContext.getInstance("TLS");
-            sslContext.init(null, new TrustManager[]{new X509TrustManager() {
-                @Override
-                public void checkClientTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {}
-                @Override
-                public void checkServerTrusted(java.security.cert.X509Certificate[] chain, String authType) throws CertificateException {}
-                @Override
-                public java.security.cert.X509Certificate[] getAcceptedIssuers() { return new java.security.cert.X509Certificate[]{}; }
-            }}, new java.security.SecureRandom());
-
-            SSLSocketFactory sslSocketFactory = sslContext.getSocketFactory();
-            return new OkHttpClient.Builder()
-                    .sslSocketFactory(sslSocketFactory)
-                    .build();
+            sslContext.init(null, new TrustManager[]{getTrustManager()}, new java.security.SecureRandom());
+            return sslContext.getSocketFactory();
         } catch (Exception e) {
-            Log.e("WeatherApp", "TLS setup failed", e);
+            return null;
+        }
+    }
+
+    private OkHttpClient getCompatOkHttpClient() {
+        try {
+            SSLSocketFactory factory = getCompatSSLSocketFactory();
+            if (factory != null) {
+                return new OkHttpClient.Builder()
+                        .sslSocketFactory(factory)
+                        .build();
+            }
+            return new OkHttpClient();
+        } catch (Exception e) {
             return new OkHttpClient();
         }
     }
