@@ -9,8 +9,26 @@ android {
         versionCode 2
         versionName "1.1"
     }
+
+    // 1. 签名配置放在这里
+    signingConfigs {
+        config {
+            keyAlias 'my-alias'
+            keyPassword 'turtle.done()'       // 如果修改过密码，请换成你自己的
+            storeFile file('my-release-key.jks')
+            storePassword 'turtle.done()'     // 如果修改过密码，请换成你自己的
+        }
+    }
+
+    // 2. 构建类型配置放在这里
     buildTypes {
+        debug {
+            // 让 Debug 包也使用固定的签名
+            signingConfig signingConfigs.config
+        }
         release {
+            // 让 Release 包使用固定的签名
+            signingConfig signingConfigs.config
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
@@ -18,7 +36,6 @@ android {
 }
 
 dependencies {
-    // 这里只写具体的依赖库
     implementation 'com.squareup.okhttp3:okhttp:3.12.13'
     implementation 'com.google.code.gson:gson:2.8.9'
 }
