@@ -19,6 +19,7 @@
         <!-- 新增 SearchActivity -->
         <activity android:name=".SearchActivity" />
         <activity android:name=".AlertDetailActivity" />
+        <activity android:name=".HourlyActivity" />
         
     </application>
 </manifest>

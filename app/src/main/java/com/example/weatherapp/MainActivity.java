@@ -55,6 +55,16 @@ public class MainActivity extends Activity {
 
         // 直接用代码给根视图设置背景色
         findViewById(android.R.id.content).setBackgroundColor(Color.parseColor("#2E3A46"));
+        //让HourlyActivity.java也能借用兼容 Android 4.4 的 OkHttp 客户端
+        findViewById(R.id.btn_hourly).setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent intent = new Intent(MainActivity.this, HourlyActivity.class);
+                intent.putExtra("lat", currentLat);
+                intent.putExtra("lon", currentLon);
+                startActivity(intent);
+            }
+        });
 
         tvCity = findViewById(R.id.tv_city);
         tvCurrentTemp = findViewById(R.id.tv_current_temp);
@@ -336,6 +346,17 @@ public class MainActivity extends Activity {
                 return new OkHttpClient.Builder()
                         .sslSocketFactory(factory)
                         .build();
+            }
+            return new OkHttpClient();
+        } catch (Exception e) {
+            return new OkHttpClient();
+        }
+    }
+    public static OkHttpClient getCompatOkHttpClientForActivity() {
+        try {
+            SSLSocketFactory factory = getCompatSSLSocketFactory();
+            if (factory != null) {
+                return new OkHttpClient.Builder().sslSocketFactory(factory).build();
             }
             return new OkHttpClient();
         } catch (Exception e) {

@@ -84,6 +84,17 @@
         android:textSize="12sp"
         android:layout_marginTop="2dp"/>
 
+    <!-- 查看12小时天气预报按钮 -->
+    <Button
+        android:id="@+id/btn_hourly"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="查看12小时天气"
+        android:textSize="12sp"
+        android:layout_marginTop="8dp"
+        android:background="#455A64"
+        android:textColor="#FFFFFF"/>
+
     <!-- 预警信息 (默认隐藏) -->
     <TextView
         android:id="@+id/tv_alert"
