@@ -1,4 +1,4 @@
-# Weather Watch (Android 4.4 手表天气)
+# WatchWeather (Android 4.4 手表天气)
 
 一个专为老旧 Android 设备（特别是 Android 4.4 儿童手表）打造的轻量级天气应用。界面针对方形小屏幕做了深度定制，使用和风天气 API 提供实时、逐小时及多日天气预报，并支持气象预警查看。
 
