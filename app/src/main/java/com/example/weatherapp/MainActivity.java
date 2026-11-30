@@ -1,5 +1,3 @@
-// host np6apvcawc.re.qweatherapi.com
-// apikey c5dada73c55d40cd962c9f6299d83496
 package com.example.weatherapp;
 
 import android.app.Activity;
@@ -33,9 +31,9 @@ import okhttp3.Response;
 public class MainActivity extends Activity {
 
     // TODO: 替换为你的和风天气 API Host
-    public static final String API_HOST = "np6apvcawc.re.qweatherapi.com";
+    public static final String API_HOST = "YOUR_API_HOST";
     // TODO: 替换为你的 API KEY
-    public static final String API_KEY = "c5dada73c55d40cd962c9f6299d83496";
+    public static final String API_KEY = "YOUR_API_KEY";
 
     private TextView tvCity, tvCurrentTemp, tvCondition, tvToday, tvTomorrow, tvAlert;
     private ImageView ivWeatherIcon;
