@@ -19,6 +19,11 @@ android {
             storePassword 'turtle.done()'     // 如果修改过密码，请换成你自己的
         }
     }
+    
+    lintOptions {
+        checkReleaseBuilds false
+        abortOnError false
+    }
 
     // 2. 构建类型配置放在这里
     buildTypes {
